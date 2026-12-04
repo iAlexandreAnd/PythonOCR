@@ -12,7 +12,7 @@ downstream text extraction.
   text with confidence scores.
 - `app.py` accepts one PNG or JPEG, caches an English EasyOCR reader, and
   displays the recognized text.
-- `test_ocr.py` optionally runs against an image supplied through environment
+- `tests/test_ocr.py` optionally runs against an image supplied through environment
   variables and can check for an expected phrase.
 
 Keep the command-line behavior working as features are added. Prefer keeping
@@ -51,12 +51,12 @@ message.
 
 ### 3. Experiment with image preprocessing
 
-- [ ] Add optional preprocessing choices such as grayscale, contrast
+- [x] Add optional preprocessing choices such as grayscale, contrast
   enhancement, thresholding, and rotation correction.
-- [ ] Keep the original image available as the baseline.
-- [ ] Show the processed image and its OCR output, and compare its CER/WER using
+- [x] Keep the original image available as the baseline.
+- [x] Show the processed image and its OCR output, and compare its CER/WER using
   the evaluation set.
-- [ ] Avoid changing the default path until results show a consistent benefit.
+- [x] Avoid changing the default path until results show a consistent benefit.
 
 **Done when:** Each option can be compared against the unprocessed image on the
 same samples, and the evaluation report makes regressions visible.

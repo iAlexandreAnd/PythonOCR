@@ -1,10 +1,11 @@
 import os
 import unittest
 
-from ocr_evaluation import (
+from evaluation.ocr_evaluation import (
     calculate_cer,
     calculate_wer,
     evaluate_ocr,
+    evaluate_preprocessing,
     normalize_text,
 )
 
@@ -57,6 +58,34 @@ class OCRMetricsTest(unittest.TestCase):
         self.assertGreater(report["per_image"][0]["cer"], 0)
         self.assertIn("cer", report["aggregate"])
         self.assertIn("wer", report["aggregate"])
+
+    def test_preprocessing_comparison_reports_deltas_and_regressions(self):
+        entries = [{"image": "clear.png", "ground_truth": "hello"}]
+
+        def recognize(image_path, options):
+            text = "hello" if options.grayscale else "hallo"
+            return [(None, text, 1.0)]
+
+        from dataclasses import dataclass
+
+        @dataclass(frozen=True)
+        class Options:
+            grayscale: bool = False
+
+        report = evaluate_preprocessing(
+            entries,
+            recognize,
+            {
+                "original": Options(),
+                "grayscale": Options(grayscale=True),
+            },
+        )
+
+        grayscale = next(
+            item for item in report["comparison"] if item["preset"] == "grayscale"
+        )
+        self.assertEqual(grayscale["cer_delta_vs_original"], -0.2)
+        self.assertFalse(grayscale["regression"])
 
 
 if __name__ == "__main__":

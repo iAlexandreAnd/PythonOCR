@@ -97,3 +97,37 @@ def evaluate_ocr(entries, recognize):
             "wer": sum(result["wer"] for result in results) / len(results),
         },
     }
+
+
+def evaluate_preprocessing(entries, recognize, presets):
+    preset_reports = {}
+    for preset_name, preset_options in presets.items():
+        preset_reports[preset_name] = evaluate_ocr(
+            entries,
+            lambda image_path, options=preset_options: recognize(image_path, options),
+        )
+
+    baseline_name = "original" if "original" in preset_reports else next(iter(preset_reports), None)
+    comparison = []
+    if baseline_name is not None:
+        baseline = preset_reports[baseline_name]["aggregate"]
+        for preset_name, report in preset_reports.items():
+            aggregate = report["aggregate"]
+            cer_delta = aggregate["cer"] - baseline["cer"]
+            wer_delta = aggregate["wer"] - baseline["wer"]
+            comparison.append(
+                {
+                    "preset": preset_name,
+                    "cer": aggregate["cer"],
+                    "wer": aggregate["wer"],
+                    "cer_delta_vs_original": cer_delta,
+                    "wer_delta_vs_original": wer_delta,
+                    "regression": cer_delta > 0 or wer_delta > 0,
+                }
+            )
+
+    return {
+        "original_preset": baseline_name,
+        "presets": preset_reports,
+        "comparison": comparison,
+    }

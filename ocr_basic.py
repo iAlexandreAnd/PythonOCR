@@ -1,11 +1,20 @@
 import argparse
 
 import easyocr
+import numpy as np
+from PIL import Image
+
+from image_preprocessing import PreprocessingOptions, preprocess_image
 
 
-def read_text(image_path):
+def read_text(image_path, preprocessing: PreprocessingOptions | None = None):
     reader = easyocr.Reader(["en"], gpu=False)
-    return reader.readtext(str(image_path))
+    if preprocessing is None or preprocessing == PreprocessingOptions():
+        return reader.readtext(str(image_path))
+
+    image = Image.open(str(image_path)).convert("RGB")
+    processed = preprocess_image(image, preprocessing)
+    return reader.readtext(np.array(processed))
 
 
 def main():
