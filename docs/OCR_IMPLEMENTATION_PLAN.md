@@ -64,10 +64,10 @@ same samples, and the evaluation report makes regressions visible.
 ### 4. Process batches and PDFs
 
 - [ ] Support selecting multiple images and report results separately for each.
-- [ ] Add PDF page rendering and OCR with page numbers in the output.
-- [ ] Keep per-file and per-page failures visible rather than silently skipping
+- [X] Add PDF page rendering and OCR with page numbers in the output.
+- [X] Keep per-file and per-page failures visible rather than silently skipping
   them.
-- [ ] Add a modest progress indicator for longer jobs.
+- [X] Add a modest progress indicator for longer jobs.
 
 **Done when:** A mixed batch preserves input and page order, reports
 per-item results, and clearly identifies files or pages that could not be

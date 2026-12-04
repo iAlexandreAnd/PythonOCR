@@ -5,16 +5,31 @@ from PIL import Image
 
 from ocr_visualization import annotate_results
 from image_preprocessing import PreprocessingOptions, preprocess_image
+from pdf_processing import render_pdf_pages
 
 st.title("Simple OCR")
-uploaded_file = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg"])
+uploaded_files = st.file_uploader(
+    "Choose images or PDFs",
+    type=["png", "jpg", "jpeg", "pdf"],
+    accept_multiple_files=True,
+)
 
 @st.cache_resource
 def get_reader():
     return easyocr.Reader(["en"], gpu=False)
 
-if uploaded_file:
-    image = Image.open(uploaded_file).convert("RGB")
+if uploaded_files:
+    preview_file = uploaded_files[0]
+    if preview_file.name.casefold().endswith(".pdf"):
+        preview_result = render_pdf_pages(preview_file.getvalue())
+        if preview_result.error:
+            st.error(preview_result.error)
+        elif preview_result.pages and preview_result.pages[0].image:
+            image = preview_result.pages[0].image
+        else:
+            image = None
+    else:
+        image = Image.open(preview_file).convert("RGB")
 
     with st.expander("Preprocessing options", expanded=False):
         preprocessing_column, settings_column = st.columns([1, 2])
@@ -40,31 +55,106 @@ if uploaded_file:
     )
 
     if st.button("Scan text"):
-        processed_image = preprocess_image(image, options)
-
         reader = get_reader()
-        results = reader.readtext(np.array(processed_image))
+        progress = st.progress(0.0, text="Starting OCR...")
+        completed_items = 0
+        total_items = len(uploaded_files)
 
-        original_column, processed_column, annotated_column = st.columns(3)
-        with original_column:
-            st.image(image, caption="Original image", use_container_width=True)
-        with processed_column:
-            changed = grayscale or contrast != 1.0 or threshold is not None or rotation_correction
-            caption = "Processed image" if changed else "Original (no preprocessing)"
-            st.image(processed_image, caption=caption, use_container_width=True)
-        with annotated_column:
-            st.image(
-                annotate_results(processed_image, results),
-                caption="Detected text regions",
-                use_container_width=True,
-            )
+        for file_index, uploaded_file in enumerate(uploaded_files, start=1):
+            progress.text(f"Processing {uploaded_file.name} ({file_index}/{total_items})")
+            #PDF --  Start
+            if uploaded_file.name.casefold().endswith(".pdf"):
+                document = render_pdf_pages(uploaded_file.getvalue())
+                if document.error:
+                    st.error(f"{uploaded_file.name}: {document.error}")
+                    completed_items += 1
+                    progress.progress(completed_items / total_items)
+                    continue
 
-        if results:
-            st.subheader("Recognized regions")
-            for index, (_, text, confidence) in enumerate(results, start=1):
-                st.markdown(f"**Region {index}** — confidence: {confidence:.2f}")
-                st.text(text)
-        else:
-            st.info("No text was detected.")
-    else:
+                st.subheader(uploaded_file.name)
+                if not document.pages:
+                    st.warning("The PDF contains no pages.")
+
+                for page in document.pages:
+                    if page.error:
+                        st.error(f"{uploaded_file.name} - page {page.page_number}: {page.error}")
+                        continue
+
+                    if page.image is None:
+                        st.error(
+                            f"{uploaded_file.name} - page {page.page_number}: "
+                            "No image was returned."
+                        )
+                        continue
+
+                    processed_image = preprocess_image(page.image, options)
+                    try:
+                        results = reader.readtext(np.array(processed_image))
+                    except Exception as exc:
+                        st.error(
+                            f"{uploaded_file.name} - page {page.page_number}: "
+                            f"Could not run OCR: {exc}"
+                        )
+                        continue
+                    st.markdown(f"**Page {page.page_number}**")
+                    original_column, processed_column, annotated_column = st.columns(3)
+                    with original_column:
+                        st.image(page.image, caption="Original page", use_container_width=True)
+                    with processed_column:
+                        changed = grayscale or contrast != 1.0 or threshold is not None or rotation_correction
+                        caption = "Processed page" if changed else "Original (no preprocessing)"
+                        st.image(processed_image, caption=caption, use_container_width=True)
+                    with annotated_column:
+                        st.image(
+                            annotate_results(processed_image, results),
+                            caption="Detected text regions",
+                            use_container_width=True,
+                        )
+
+                    if results:
+                        for region_index, (_, text, confidence) in enumerate(results, start=1):
+                            st.markdown(
+                                f"Region {region_index} — confidence: {confidence:.2f}"
+                            )
+                            st.text(text)
+                    else:
+                        st.info("No text was detected.")
+            #PDF --  END
+            else:
+                try:
+                    image = Image.open(uploaded_file).convert("RGB")
+                    processed_image = preprocess_image(image, options)
+                    results = reader.readtext(np.array(processed_image))
+                    st.subheader(uploaded_file.name)
+
+                    original_column, processed_column, annotated_column = st.columns(3)
+                    with original_column:
+                        st.image(image, caption="Original image", use_container_width=True)
+                    with processed_column:
+                        changed = grayscale or contrast != 1.0 or threshold is not None or rotation_correction
+                        caption = "Processed image" if changed else "Original (no preprocessing)"
+                        st.image(processed_image, caption=caption, use_container_width=True)
+                    with annotated_column:
+                        st.image(
+                            annotate_results(processed_image, results),
+                            caption="Detected text regions",
+                            use_container_width=True,
+                        )
+
+                    if results:
+                        for region_index, (_, text, confidence) in enumerate(results, start=1):
+                            st.markdown(
+                                f"Region {region_index} — confidence: {confidence:.2f}"
+                            )
+                            st.text(text)
+                    else:
+                        st.info("No text was detected.")
+                except Exception as exc:
+                    st.error(f"{uploaded_file.name}: Could not process image: {exc}")
+
+            completed_items += 1
+            progress.progress(completed_items / total_items)
+
+        progress.progress(1.0, text="OCR complete")
+    elif image is not None:
         st.image(image, caption="Uploaded image")
