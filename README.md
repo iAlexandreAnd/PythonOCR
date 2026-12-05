@@ -41,3 +41,11 @@ docker run --rm -p 8501:8501 pythonocr
 Open [http://localhost:8501](http://localhost:8501). The first OCR request
 downloads EasyOCR's model files, so it needs network access and may take longer
 than subsequent requests.
+
+The app defaults to English and supports English (`en`), French (`fr`), Spanish
+(`es`), German (`de`), Italian (`it`), and Portuguese (`pt`). Select one or more
+languages before scanning. The command-line tool accepts the same codes:
+
+```powershell
+python ocr_basic.py image.png --languages fr en
+```

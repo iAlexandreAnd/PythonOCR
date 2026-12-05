@@ -75,9 +75,10 @@ processed.
 
 ### 5. Add OCR language selection
 
-- [ ] Let the user select one or more supported languages.
-- [ ] Create or reuse a reader configured for the selected language set.
-- [ ] Make selected languages clear in the interface and any exported results.
+- [x] Let the user select one or more supported languages.
+- [x] Create or reuse a reader configured for the selected language set.
+- [x] Make selected languages clear in the interface; exports are covered by
+  milestone 6.
 - [ ] Test with representative text for each language offered.
 
 **Done when:** Changing the language selection affects the reader used for

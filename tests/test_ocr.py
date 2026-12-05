@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import patch
 
 from evaluation.ocr_evaluation import (
     calculate_cer,
@@ -86,6 +87,34 @@ class OCRMetricsTest(unittest.TestCase):
         )
         self.assertEqual(grayscale["cer_delta_vs_original"], -0.2)
         self.assertFalse(grayscale["regression"])
+
+
+class OCRLanguageTest(unittest.TestCase):
+    @patch("easyocr.Reader")
+    def test_read_text_uses_selected_languages(self, reader_factory):
+        reader_factory.return_value.readtext.return_value = []
+
+        from ocr_basic import read_text
+
+        read_text("sample.png", languages=("fr", "en"))
+
+        reader_factory.assert_called_once_with(["fr", "en"], gpu=False)
+
+    @patch("easyocr.Reader")
+    def test_read_text_defaults_to_english(self, reader_factory):
+        reader_factory.return_value.readtext.return_value = []
+
+        from ocr_basic import read_text
+
+        read_text("sample.png")
+
+        reader_factory.assert_called_once_with(["en"], gpu=False)
+
+    def test_read_text_rejects_empty_language_selection(self):
+        from ocr_basic import read_text
+
+        with self.assertRaisesRegex(ValueError, "At least one OCR language"):
+            read_text("sample.png", languages=())
 
 
 if __name__ == "__main__":

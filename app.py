@@ -3,8 +3,9 @@ import numpy as np
 import streamlit as st
 from PIL import Image
 
-from ocr_visualization import annotate_results
 from image_preprocessing import PreprocessingOptions, preprocess_image
+from ocr_languages import SUPPORTED_LANGUAGES
+from ocr_visualization import annotate_results
 from pdf_processing import render_pdf_pages
 
 st.title("Simple OCR")
@@ -14,9 +15,20 @@ uploaded_files = st.file_uploader(
     accept_multiple_files=True,
 )
 
+selected_languages = st.multiselect(
+    "OCR languages",
+    options=tuple(SUPPORTED_LANGUAGES),
+    default=["en"],
+    format_func=lambda code: f"{SUPPORTED_LANGUAGES[code]} ({code})",
+)
+language_description = ", ".join(
+    f"{SUPPORTED_LANGUAGES[code]} ({code})" for code in selected_languages
+)
+st.caption(f"Languages used for recognition: {language_description or 'none selected'}")
+
 @st.cache_resource
-def get_reader():
-    return easyocr.Reader(["en"], gpu=False)
+def get_reader(languages: tuple[str, ...]):
+    return easyocr.Reader(list(languages), gpu=False)
 
 if uploaded_files:
     preview_file = uploaded_files[0]
@@ -54,8 +66,8 @@ if uploaded_files:
         rotation_correction=rotation_correction,
     )
 
-    if st.button("Scan text"):
-        reader = get_reader()
+    if st.button("Scan text", disabled=not selected_languages):
+        reader = get_reader(tuple(selected_languages))
         progress = st.progress(0.0, text="Starting OCR...")
         completed_items = 0
         total_items = len(uploaded_files)
